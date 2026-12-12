@@ -16,5 +16,5 @@ final class NativeJpegDecoder extends NativeRasterDecoder<JpegDecodeOptions> {
 
   /// libjpeg-turbo returns stored rows; the EXIF orientation is applied here.
   @override
-  int orientationOf(Uint8List input) => jpegExifOrientation(input);
+  int orientationOf(Uint8List input) => JpegMetadataReader.orientation(input);
 }

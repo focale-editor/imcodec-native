@@ -36,7 +36,8 @@ dependencies:
   flutter:
     sdk: flutter
   hooks: ^2.2.0
-  imcodec: '>=0.5.9 <0.6.0'
+  imcodec: '>=0.5.10 <0.6.0'
+  photometadata: '>=0.1.0 <0.2.0'
   web: ^1.1.2
 
 dev_dependencies:

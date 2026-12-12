@@ -5,69 +5,6 @@ import 'package:imcodec/imcodec.dart';
 /// Pixels per inch in one pixel per metre.
 const double _inchesPerMetre = 39.37007874015748;
 
-/// Reads the EXIF display orientation of a JPEG, from one to eight.
-///
-/// The bundled libjpeg-turbo decoder returns stored rows, whereas Imcodec's
-/// Dart decoder applies this orientation. Anything malformed reads as one, the
-/// untransformed orientation, so a damaged packet never prevents decoding.
-int jpegExifOrientation(Uint8List bytes) {
-  try {
-    int offset = 2;
-    while (offset + 4 <= bytes.length && bytes[offset] == 0xFF) {
-      final int marker = bytes[offset + 1];
-      // Start of scan or end of image: no metadata follows.
-      if (marker == 0xDA || marker == 0xD9) {
-        return 1;
-      }
-      final int length = bytes[offset + 2] << 8 | bytes[offset + 3];
-      final int start = offset + 4;
-      final int end = offset + 2 + length;
-      if (length < 2 || end > bytes.length) {
-        return 1;
-      }
-      if (marker == 0xE1 && end - start >= 14 && _matches(bytes, start, const [0x45, 0x78, 0x69, 0x66, 0, 0])) {
-        return _tiffOrientation(Uint8List.sublistView(bytes, start + 6, end));
-      }
-      offset = end;
-    }
-  } on RangeError {
-    return 1;
-  }
-  return 1;
-}
-
-/// Reads tag 274 from the first directory of a TIFF-structured EXIF packet.
-int _tiffOrientation(Uint8List tiff) {
-  final Endian? endian = switch ((tiff[0], tiff[1])) {
-    (0x49, 0x49) => Endian.little,
-    (0x4D, 0x4D) => Endian.big,
-    _ => null,
-  };
-  if (endian == null) {
-    return 1;
-  }
-  final ByteData data = ByteData.sublistView(tiff);
-  if (data.getUint16(2, endian) != 42) {
-    return 1;
-  }
-  final int directory = data.getUint32(4, endian);
-  if (directory + 2 > tiff.length) {
-    return 1;
-  }
-  final int count = data.getUint16(directory, endian);
-  for (int index = 0; index < count; index++) {
-    final int entry = directory + 2 + index * 12;
-    if (entry + 12 > tiff.length) {
-      return 1;
-    }
-    if (data.getUint16(entry, endian) == 274 && data.getUint16(entry + 2, endian) == 3 && data.getUint32(entry + 4, endian) == 1) {
-      final int orientation = data.getUint16(entry + 8, endian);
-      return orientation >= 1 && orientation <= 8 ? orientation : 1;
-    }
-  }
-  return 1;
-}
-
 /// Whether [bytes] holds [expected] at [offset].
 bool _matches(Uint8List bytes, int offset, List<int> expected) {
   for (int index = 0; index < expected.length; index++) {

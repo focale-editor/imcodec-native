@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:imcodec/imcodec.dart';
+import 'package:photometadata/photometadata.dart';
 
 /// Dart-owned copies of all output from one native operation.
 final class NativeResult {
@@ -16,7 +17,7 @@ final class NativeResult {
   /// Significant source depth reported by the container.
   final int sourceDepth;
 
-  /// Native process colour model: zero for RGB, one for CMYK.
+  /// Native process colour model, with 0 for RGB, 1 for CMYK and 2 for Lab.
   final int colorModel;
 
   /// Encoded data or decoded pixels.
@@ -25,7 +26,7 @@ final class NativeResult {
   /// Embedded ICC profile.
   final Uint8List? iccProfile;
 
-  /// Opaque HEIF EXIF block, including its four-byte TIFF-offset prefix.
+  /// Opaque EXIF block, including the TIFF-offset prefix for HEIF items.
   final Uint8List? exifMetadata;
 
   /// Opaque XMP packet.
@@ -64,15 +65,22 @@ final class NativeResult {
   );
 
   /// Retains the inspected container metadata in Imcodec's immutable model.
-  DecodedImageMetadata toMetadata() => DecodedImageMetadata(
-    width: width,
-    height: height,
-    bitsPerChannel: sourceDepth,
-    colorModel: _colorModel,
-    iccProfile: iccProfile,
-    exifMetadata: exifMetadata,
-    xmpMetadata: xmpMetadata,
-  );
+  DecodedImageMetadata toMetadata({ImageFormat? format}) {
+    // JPEG decodes stored rows. Other engines may already transform pixels.
+    final ExifImageInfo? display = format == ImageFormat.jpeg ? ExifMetadataCodec.imageInfo(exifMetadata) : null;
+    return DecodedImageMetadata(
+      width: width,
+      height: height,
+      bitsPerChannel: sourceDepth,
+      colorModel: _colorModel,
+      iccProfile: iccProfile,
+      exifMetadata: exifMetadata,
+      xmpMetadata: xmpMetadata,
+      orientation: display?.orientation ?? 1,
+      horizontalPixelsPerInch: display?.horizontalPixelsPerInch,
+      verticalPixelsPerInch: display?.verticalPixelsPerInch,
+    );
+  }
 
   /// Colour model of the native result's code: 1 is CMYK, 2 ICC-encoded Lab.
   DecodedColorModel get _colorModel => switch (colorModel) {

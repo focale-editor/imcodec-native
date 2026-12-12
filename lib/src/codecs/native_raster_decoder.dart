@@ -94,7 +94,7 @@ abstract base class NativeRasterDecoder<Options extends RasterDecodeOptions> ext
             maxMetadataBytes: maxMetadataBytes,
           ),
         )
-        .toMetadata();
+        .toMetadata(format: format);
   }
 
   /// Decodes on a native isolate or browser Worker.

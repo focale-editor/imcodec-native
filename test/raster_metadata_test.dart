@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imcodec_native/imcodec_native.dart';
+import 'package:photometadata/photometadata.dart';
 
 /// Density and orientation that the bundled engines do not handle themselves.
 void main() {
@@ -73,17 +74,25 @@ void main() {
   test('native JPEG decoding applies the EXIF orientation like the Dart decoder', () {
     final Uint8List jpeg = const NativeJpegEncoder().encode(source(), encodeOptions: const JpegEncodeOptions(quality: 100));
     for (int orientation = 1; orientation <= 8; orientation++) {
-      final Uint8List oriented = _withExifOrientation(jpeg, orientation);
+      final Uint8List original = _withExifOrientation(jpeg, orientation);
+      final Uint8List edited = PhotoMetadata(rating: 4).writeBytes(original);
+      expect(inspectImage(edited)?.readPhotoMetadata().rating, 4);
+      expect(inspectImage(edited)?.orientation, orientation);
 
-      final Image native = const NativeJpegDecoder().decode(oriented);
-      final DecodedImage data = const NativeJpegDecoder().decodeData(oriented);
-      final Image dart = const JpegDecoder().decode(oriented);
+      for (final Uint8List oriented in [original, edited]) {
+        final DecodedImageMetadata inspection = const NativeJpegDecoder().inspect(oriented);
+        expect(inspection.orientation, orientation);
+        final Image native = const NativeJpegDecoder().decode(oriented);
+        expect((inspection.orientedWidth, inspection.orientedHeight), (native.width, native.height));
+        final DecodedImage data = const NativeJpegDecoder().decodeData(oriented);
+        final Image dart = const JpegDecoder().decode(oriented);
 
-      expect((native.width, native.height), (dart.width, dart.height), reason: 'orientation $orientation');
-      expect((data.width, data.height), (dart.width, dart.height), reason: 'orientation $orientation');
-      // Lossy decoders differ slightly, but each pixel must land in the same place.
-      for (int offset = 0; offset < native.bytes.length; offset++) {
-        expect(native.bytes[offset], closeTo(dart.bytes[offset], 12), reason: 'orientation $orientation byte $offset');
+        expect((native.width, native.height), (dart.width, dart.height), reason: 'orientation $orientation');
+        expect((data.width, data.height), (dart.width, dart.height), reason: 'orientation $orientation');
+        // Lossy decoders differ slightly, but each pixel must land in the same place.
+        for (int offset = 0; offset < native.bytes.length; offset++) {
+          expect(native.bytes[offset], closeTo(dart.bytes[offset], 12), reason: 'orientation $orientation byte $offset');
+        }
       }
     }
   });

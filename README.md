@@ -194,10 +194,14 @@ approximation and omits the source CMYK ICC from the converted RGB raster.
 TIFF EXIF directories are not serialized into EXIF packets.
 
 `inspectImage` retains bounded ICC, EXIF and XMP packets. EXIF is the opaque
-HEIF metadata payload, including its four-byte TIFF-offset prefix. Decoding
-attaches the ICC payload to `DecodedImage`. Pixel, decoded-byte, ICC,
-descriptive-metadata and encoded-output limits are checked independently;
-codec working memory is additional to the returned pixel buffer. QOI's
+HEIF metadata payload, including its four-byte TIFF-offset prefix.
+[PhotoMetadata](https://pub.dev/packages/photometadata) reads this prefix
+and the JPEG EXIF orientation. To access descriptive fields directly with
+Imcodec 0.5.10 or later, use `inspectImage(bytes)?.readPhotoMetadata()`.
+
+Decoding attaches the ICC payload to `DecodedImage`. Pixel, decoded-byte,
+ICC, descriptive-metadata and encoded-output limits are checked independently.
+Allow additional working memory for the codec. QOI's
 reference encoder reserves its worst-case output (five bytes per pixel plus
 22 bytes); `maxOutputBytes` must accommodate that reservation. TIFF and OpenEXR
 also check conversion/block allocations before decoding. Lower the
