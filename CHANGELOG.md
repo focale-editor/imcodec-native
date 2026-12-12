@@ -1,5 +1,11 @@
 # 📰 ImcodecNative changelog
 
+## v0.2.10
+Released on December 13, 2026.
+
+* **FIX**: Aligned JPEG inspection and decoding with PhotoMetadata's EXIF orientation. ([#ddcc067](https://github.com/focale-editor/imcodec-native/commit/ddcc067))
+* **FIX**: Preserved CMYK JPEG and Lab TIFF samples in WebAssembly. ([#331c2b5](https://github.com/focale-editor/imcodec-native/commit/331c2b5))
+
 ## v0.2.9
 Released on November 15, 2026.
 
