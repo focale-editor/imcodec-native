@@ -31,10 +31,10 @@ platforms:
 
 dependencies:
   code_assets: ^2.2.0
-  crypto: ^3.0.8
   ffi: ^2.2.0
   flutter:
     sdk: flutter
+  hashlib: ^4.2.5
   hooks: ^2.2.0
   imcodec: '>=0.5.10 <0.6.0'
   photometadata: '>=0.1.0 <0.2.0'

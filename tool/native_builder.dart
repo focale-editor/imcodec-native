@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';
-import 'package:crypto/crypto.dart';
+import 'package:hashlib/hashlib.dart' show sha256;
 
 /// Keeps MSBuild intermediates below its legacy Windows path limit.
 ///
@@ -17,7 +17,7 @@ Directory nativeBuildDirectory(
     return Directory.fromUri(outputDirectory.uri.resolve('cmake/'));
   }
   final String identity = outputDirectory.absolute.uri.normalizePath().toString().toLowerCase();
-  final String key = sha256.convert(utf8.encode(identity)).toString().substring(0, 32);
+  final String key = sha256.hex(utf8.encode(identity)).substring(0, 32);
   final Directory temporary = temporaryDirectory ?? Directory.systemTemp;
   return Directory('${temporary.path}/imcodec-native/$key');
 }

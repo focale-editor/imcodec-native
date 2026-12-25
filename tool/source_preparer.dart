@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
+import 'package:hashlib/hashlib.dart' show sha256;
 
 /// Maximum accepted size for one downloaded codec source archive.
 const int maximumSourceArchiveBytes = 512 * 1024 * 1024;
@@ -176,4 +176,4 @@ Future<void> _download(NativeSourceArchive source, File target) async {
 Future<bool> _hasExpectedDigest(File file, String expectedDigest) async => await file.exists() && await _digest(file) == expectedDigest;
 
 /// Calculates the lowercase SHA-256 digest of [file].
-Future<String> _digest(File file) async => (await sha256.bind(file.openRead()).first).toString();
+Future<String> _digest(File file) async => (await sha256.bind(file.openRead()).first).hex();
