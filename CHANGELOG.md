@@ -1,5 +1,10 @@
 # 📰 ImcodecNative changelog
 
+## v0.2.11
+Released on December 25, 2026.
+
+* **REFACTOR**: Switched native source checksums and build cache keys to hashlib. ([#eaa02f8](https://github.com/focale-editor/imcodec-native/commit/eaa02f8))
+
 ## v0.2.10
 Released on December 13, 2026.
 
