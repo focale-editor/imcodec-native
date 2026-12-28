@@ -1,5 +1,11 @@
 # 📰 ImcodecNative changelog
 
+## v0.2.12
+Released on December 28, 2026.
+
+* **FEAT**: Added high-depth TIFF and FLOAT OpenEXR encoding. ([#00ce104](https://github.com/focale-editor/imcodec-native/commit/00ce104))
+* **REFACTOR**: Migrated the Flutter example to material_ui and preserved full Apple deployment versions. ([#a448cab](https://github.com/focale-editor/imcodec-native/commit/a448cab))
+
 ## v0.2.11
 Released on December 25, 2026.
 
