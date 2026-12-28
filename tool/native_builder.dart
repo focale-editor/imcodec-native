@@ -100,22 +100,23 @@ List<String> nativeTargetArguments(CodeConfig config) {
         'Unsupported Apple architecture: $architecture',
       ),
     };
-    arguments.add('-DCMAKE_OSX_ARCHITECTURES=$appleArchitecture');
+    final AppleVersion version = os == OS.iOS ? config.iOS.deploymentVersion : config.macOS.deploymentVersion;
+    final String deployment = [version.major, version.minor, if (version.patch != 0) version.patch].join('.');
+    arguments.addAll([
+      '-DCMAKE_OSX_ARCHITECTURES=$appleArchitecture',
+      '-DCMAKE_OSX_DEPLOYMENT_TARGET=$deployment',
+    ]);
     if (os == OS.iOS) {
       arguments.addAll([
         '-DCMAKE_SYSTEM_NAME=iOS',
         '-DCMAKE_SYSTEM_PROCESSOR=$appleArchitecture',
         '-DCMAKE_OSX_SYSROOT=${config.iOS.targetSdk}',
-        '-DCMAKE_OSX_DEPLOYMENT_TARGET=${config.iOS.targetVersion}.0',
         '-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO',
       ]);
     } else {
       // CMake 4 no longer selects a macOS SDK by default. libpng also invokes
       // the compiler directly while generating its configuration header.
-      arguments.addAll([
-        '-DCMAKE_OSX_SYSROOT=macosx',
-        '-DCMAKE_OSX_DEPLOYMENT_TARGET=${config.macOS.targetVersion}.0',
-      ]);
+      arguments.add('-DCMAKE_OSX_SYSROOT=macosx');
     }
   } else if (os != OS.linux) {
     throw UnsupportedError('Unsupported native platform: $os');

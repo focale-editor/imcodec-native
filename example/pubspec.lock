@@ -49,6 +49,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.1"
+  convertlib:
+    dependency: transitive
+    description:
+      name: convertlib
+      sha256: "57c9536bb6d413ce0724494e0aa8cadeae564b4dc3524b8df583689f897beaf2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.4.4"
   crypto:
     dependency: transitive
     description:
@@ -65,6 +73,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.9"
+  cupertino_ui:
+    dependency: transitive
+    description:
+      name: cupertino_ui
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.8"
+  equatable:
+    dependency: transitive
+    description:
+      name: equatable
+      sha256: ea36e500cbf0ec18361deabca755434f73e42fe53c5130021c7e2d6b5ebe1702
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.0"
   fake_async:
     dependency: transitive
     description:
@@ -107,6 +131,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_localizations:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_test:
     dependency: "direct dev"
     description: flutter
@@ -117,6 +146,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  hashlib:
+    dependency: transitive
+    description:
+      name: hashlib
+      sha256: "25a1cfafa2452f3d8a7ba9ba9468d800a08110bcf98ae28d8d94d085e4dbc877"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.2.5"
   hooks:
     dependency: transitive
     description:
@@ -129,22 +166,30 @@ packages:
     dependency: transitive
     description:
       name: imcodec
-      sha256: "97abcb83e4e89ec86fa9de7b96575c7ba80e06692319df2d4ee876d2318dff75"
+      sha256: "32c69477aa947a93f2649bb7af72954b29cfebc698b138af70b3c4f7350e3520"
       url: "https://pub.dev"
     source: hosted
-    version: "0.5.9"
+    version: "0.5.10"
   imcodec_native:
     dependency: "direct main"
     description:
       path: ".."
       relative: true
     source: path
-    version: "0.2.8"
+    version: "0.2.11"
   integration_test:
     dependency: "direct dev"
     description: flutter
     source: sdk
     version: "0.0.0"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   leak_tracker:
     dependency: transitive
     description:
@@ -209,6 +254,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: "direct main"
+    description:
+      name: material_ui
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -225,6 +278,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.9.1"
+  petitparser:
+    dependency: transitive
+    description:
+      name: petitparser
+      sha256: c57b021ad4ce3cb6a3bb9b8d7dbd204b4d4326456c06557255dc11d454ed2db5
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.4.0"
+  photometadata:
+    dependency: transitive
+    description:
+      name: photometadata
+      sha256: "2e502a9cc722044f3ca0080940058a5abeee76668fe7413f78b2c17fa0326205"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.2"
   platform:
     dependency: transitive
     description:
@@ -350,6 +419,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.2.0"
+  xml:
+    dependency: transitive
+    description:
+      name: xml
+      sha256: cf6694fa75b6b9c360a29240471fd6395ce4516fec8fc9666fed7ab9918ee32b
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.4.0"
   yaml:
     dependency: transitive
     description:
@@ -367,5 +444,5 @@ packages:
     source: hosted
     version: "0.2.6"
 sdks:
-  dart: ">=3.13.0 <4.0.0"
-  flutter: ">=3.18.0-18.0.pre.54"
+  dart: ">=3.14.0 <4.0.0"
+  flutter: ">=3.47.0"

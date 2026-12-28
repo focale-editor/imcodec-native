@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:imcodec_native/imcodec_native.dart' as codec;
+import 'package:material_ui/material_ui.dart';
 
 /// Initializes optional codecs before launching the cross-platform demo.
 Future<void> main() async {

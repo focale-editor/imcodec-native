@@ -150,7 +150,7 @@ void registerNativeBuilderTests() {
         architecture: Architecture.arm64,
         compiler: clang,
         iOSSdk: IOSSdk.iPhoneOS,
-        iOSVersion: 13,
+        iOSDeploymentVersion: AppleVersion(13),
       ),
       containsAll([
         '-DCMAKE_C_COMPILER=$cCompilerPath',
@@ -168,10 +168,12 @@ void registerNativeBuilderTests() {
         architecture: Architecture.x64,
         compiler: clang,
         iOSSdk: IOSSdk.iPhoneSimulator,
+        iOSDeploymentVersion: AppleVersion(17, minor: 2, patch: 1),
       ),
       containsAll([
         '-DCMAKE_OSX_ARCHITECTURES=x86_64',
         '-DCMAKE_OSX_SYSROOT=iphonesimulator',
+        '-DCMAKE_OSX_DEPLOYMENT_TARGET=17.2.1',
         '-DCMAKE_SYSTEM_PROCESSOR=x86_64',
       ]),
     );
@@ -196,7 +198,7 @@ void registerNativeBuilderTests() {
         os: OS.macOS,
         architecture: Architecture.x64,
         compiler: clang,
-        macOSVersion: 12,
+        macOSDeploymentVersion: AppleVersion(12),
       ),
       containsAll([
         '-DCMAKE_OSX_ARCHITECTURES=x86_64',
@@ -209,10 +211,12 @@ void registerNativeBuilderTests() {
         os: OS.macOS,
         architecture: Architecture.arm64,
         compiler: clang,
+        macOSDeploymentVersion: AppleVersion(14, minor: 5),
       ),
       containsAll([
         '-DCMAKE_OSX_ARCHITECTURES=arm64',
         '-DCMAKE_OSX_SYSROOT=macosx',
+        '-DCMAKE_OSX_DEPLOYMENT_TARGET=14.5',
       ]),
     );
     for (final (Architecture, String) mapping in [
@@ -294,8 +298,8 @@ Future<List<String>> _argumentsFor({
   required Architecture architecture,
   CCompilerConfig? compiler,
   IOSSdk iOSSdk = IOSSdk.iPhoneOS,
-  int iOSVersion = 17,
-  int macOSVersion = 13,
+  AppleVersion? iOSDeploymentVersion,
+  AppleVersion? macOSDeploymentVersion,
   int androidApi = 30,
 }) async {
   final List<List<String>> captured = [];
@@ -307,8 +311,8 @@ Future<List<String>> _argumentsFor({
     targetOS: os,
     targetArchitecture: architecture,
     targetIOSSdk: iOSSdk,
-    targetIOSVersion: iOSVersion,
-    targetMacOSVersion: macOSVersion,
+    iOSDeploymentVersion: iOSDeploymentVersion,
+    macOSDeploymentVersion: macOSDeploymentVersion,
     targetAndroidNdkApi: androidApi,
     cCompiler: compiler,
   );
