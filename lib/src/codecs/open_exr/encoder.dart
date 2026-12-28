@@ -6,6 +6,20 @@ final class NativeOpenExrEncoder extends NativeRasterEncoder<OpenExrEncodeOption
   const NativeOpenExrEncoder({super.maxOutputBytes}) : super(defaultEncodeOptions: const OpenExrEncodeOptions());
 
   @override
+  NativeRequest createSampleRequest(DecodedImage image, OpenExrEncodeOptions options) {
+    if (image.sampleFormat != DecodedSampleFormat.float32 || image.iccProfile != null) {
+      throw const ImageCodecException('FLOAT OpenEXR requires unprofiled extended sRGB float32 samples');
+    }
+    return NativeRequest(
+      operation: NativeOperation.encodeSamples,
+      format: 9,
+      bytes: image.bytes,
+      speed: options.compression.value,
+      maxOutputBytes: maxOutputBytes,
+    ).withSamples(image);
+  }
+
+  @override
   NativeRequest createRequest(Image image, OpenExrEncodeOptions options) => NativeRequest(
     operation: NativeOperation.encode,
     format: 9,

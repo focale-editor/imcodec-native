@@ -783,9 +783,9 @@ imcodec_result* imcodec_encode_samples(const uint8_t* pixels, size_t size, int w
     int height, int bit_depth, const uint8_t* icc, size_t icc_size, int format, int quality,
     int lossless, int speed, size_t max_output_bytes) {
   return operation(format, [&](imcodec_result& result) {
-    const size_t channel_bytes = bit_depth == 16 ? 2 : 1;
+    const size_t channel_bytes = bit_depth == 32 ? 4 : bit_depth == 16 ? 2 : 1;
     if (!pixels || width <= 0 || height <= 0 || !max_output_bytes || quality < 0 || quality > 100 ||
-        (bit_depth != 8 && bit_depth != 16) || (icc_size && !icc) ||
+        (bit_depth != 8 && bit_depth != 16 && !(bit_depth == 32 && (format == 8 || format == 9))) || (icc_size && !icc) ||
         size != pixel_bytes(size_t(width), size_t(height), 4 * channel_bytes, std::numeric_limits<size_t>::max(), size)) {
       throw std::runtime_error("Invalid encoder samples or allocation limit");
     }
@@ -797,6 +797,10 @@ imcodec_result* imcodec_encode_samples(const uint8_t* pixels, size_t size, int w
     } else if (format == 4) {
       if (width > WEBP_MAX_DIMENSION || height > WEBP_MAX_DIMENSION) throw std::runtime_error("WebP dimensions exceed 16383 pixels");
       encode_webp_samples(result, samples, width, height, quality, lossless != 0, speed, max_output_bytes);
+    } else if (format == 8) {
+      imcodec::encode_tiff(result, pixels, width, height, speed, max_output_bytes, bit_depth, icc, icc_size);
+    } else if (format == 9 && bit_depth == 32 && !icc_size) {
+      imcodec::encode_exr(result, pixels, width, height, speed, max_output_bytes, true);
     } else {
       throw std::runtime_error("This format does not encode high-depth or profiled samples natively");
     }

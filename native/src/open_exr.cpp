@@ -126,6 +126,8 @@ math::M44f to_srgb(const exr::Header& header) {
   const exr::Chromaticities target;
   if (!exr::hasChromaticities(header)) return math::M44f();
   const auto source = exr::chromaticities(header);
+  // A matrix round trip would mix HDR components into near-black channels.
+  if (source == target) return math::M44f();
   if (!(source.white.y > 0) || !(source.red.y > 0) || !(source.green.y > 0) || !(source.blue.y > 0)) throw std::runtime_error("Invalid OpenEXR chromaticities");
   // Imath uses row vectors. Adapt the authored white to D65 with Bradford.
   const math::M44f bradford(0.8951f, -0.7502f, 0.0389f, 0,
@@ -224,15 +226,36 @@ void read_exr(imcodec_result& result, const uint8_t* bytes, size_t size,
 }
 
 void encode_exr(imcodec_result& result, const uint8_t* rgba, int width, int height,
-                int compression, size_t max_bytes) {
+                int compression, size_t max_bytes, bool floating) {
   if (compression != 0 && compression != 2 && compression != 3) throw std::runtime_error("Invalid OpenEXR compression");
   ExrOutput stream(result.buffers[0], max_bytes);
   exr::Header header(width, height);
   header.compression() = static_cast<exr::Compression>(compression);
   exr::addChromaticities(header, exr::Chromaticities());
   const char* names[4] = {"R", "G", "B", "A"};
-  for (const char* name : names) header.channels().insert(name, exr::Channel(exr::HALF));
+  const auto type = floating ? exr::FLOAT : exr::HALF;
+  for (const char* name : names) header.channels().insert(name, exr::Channel(type));
   exr::OutputFile image(stream, header, 0);
+  if (floating) {
+    // Preserve out-of-gamut negative values with the mirrored sRGB transfer curve.
+    std::vector<float> row(size_t(width) * 4);
+    for (int y = 0; y < height; ++y) {
+      std::memcpy(row.data(), rgba + size_t(y) * row.size() * sizeof(float), row.size() * sizeof(float));
+      for (size_t i = 0; i < row.size(); ++i) {
+        const double value = finite(row[i]);
+        const double a = std::abs(value);
+        const double linear = i % 4 == 3 ? std::clamp(value, 0.0, 1.0) :
+            std::copysign(a <= 0.04045 ? a / 12.92 : std::pow((a + 0.055) / 1.055, 2.4), value);
+        if (std::abs(linear) > std::numeric_limits<float>::max()) throw std::runtime_error("OpenEXR sample out of range");
+        row[i] = static_cast<float>(linear);
+      }
+      exr::FrameBuffer frame;
+      for (int c = 0; c < 4; ++c) frame.insert(names[c], exr::Slice::Make(type, row.data() + c, math::V2i(0, y), width, 1, sizeof(float) * 4, row.size() * sizeof(float)));
+      image.setFrameBuffer(frame);
+      image.writePixels(1);
+    }
+    return;
+  }
   std::vector<math::half> row(size_t(width) * 4);
   for (int y = 0; y < height; ++y) {
     for (size_t i = 0; i < row.size(); ++i) row[i] = i % 4 == 3 ? rgba[size_t(y) * row.size() + i] / 255.0f : srgb_to_linear(rgba[size_t(y) * row.size() + i]);

@@ -65,7 +65,7 @@ final class NativeRequest {
   /// Maximum encoded output size.
   final int maxOutputBytes;
 
-  /// Bits per encoded input sample: eight, or sixteen in little-endian words.
+  /// Bits per encoded input sample: eight, sixteen or float32, little-endian.
   final int bitDepth;
 
   /// ICC profile describing the encoded input samples.
@@ -93,10 +93,10 @@ final class NativeRequest {
 
   /// This RGBA8 encode request carrying [image]'s samples and profile instead.
   ///
-  /// [image] must hold straight RGB with alpha in eight- or sixteen-bit samples.
+  /// [image] must hold straight RGB with alpha in a supported sample format.
   NativeRequest withSamples(DecodedImage image) {
-    if (image.colorModel != DecodedColorModel.rgb || image.sampleFormat == DecodedSampleFormat.float32) {
-      throw const ImageCodecException('Only eight- and sixteen-bit RGB samples can be encoded');
+    if (image.colorModel != DecodedColorModel.rgb || (image.sampleFormat == DecodedSampleFormat.float32 && format != 8 && format != 9)) {
+      throw const ImageCodecException('Unsupported RGB sample format');
     }
     return NativeRequest(
       operation: NativeOperation.encodeSamples,
@@ -131,10 +131,10 @@ final class NativeRequest {
       throw RangeError.range(quality, 0, 100, 'quality');
     }
     if (operation == NativeOperation.encodeSamples) {
-      if (bitDepth != 8 && bitDepth != 16) {
-        throw RangeError.value(bitDepth, 'bitDepth', 'Samples must have eight or sixteen bits');
+      if (bitDepth != 8 && bitDepth != 16 && !(bitDepth == 32 && (format == 8 || format == 9))) {
+        throw RangeError.value(bitDepth, 'bitDepth', 'Invalid sample depth');
       }
-      if (format < 1 || format > 4) {
+      if (format < 1 || format > 4 && format != 8 && format != 9) {
         throw ImageCodecException('Format $format encodes RGBA8 only');
       }
       if ((iccProfile?.length ?? 0) > maxIccProfileBytes) {
@@ -146,7 +146,8 @@ final class NativeRequest {
         1 => 9,
         3 => 9,
         4 => 6,
-        6 || 8 => 1,
+        6 => 1,
+        8 => operation == NativeOperation.encodeSamples ? 2 : 1,
         7 => 0,
         9 => 3,
         _ => 9,

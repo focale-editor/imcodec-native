@@ -145,8 +145,8 @@ are serialized inside the background Worker.
 | PNG       | libpng; palette/gray/RGB/RGBA, transparency, Adam7 and 8/16-bit samples                                                   | libpng; lossless RGBA8, `PngEncodeOptions.level` 0–9                          |
 | JPEG      | libjpeg-turbo; baseline/progressive, grayscale/RGB and 8-bit CMYK; low-depth and 12/16-bit lossless samples               | libjpeg-turbo; baseline RGB, quality and 4:4:4/4:2:0 options; alpha discarded |
 | QOI       | Reference QOI library; RGB/RGBA with strict stream validation                                                             | Reference QOI library; lossless RGBA8, including hidden RGB                   |
-| TIFF      | libtiff; first directory, strips/tiles, separate/interleaved planes, all orientations, RGB/gray/CMYK uint8/uint16/float32, CIELab/ICCLab uint8/uint16 | libtiff; straight RGBA8 with no compression or PackBits                       |
-| OpenEXR   | OpenEXR; single flat scanline/tiled image, RGB/RGBA or luminance, half/float samples                                      | OpenEXR; scene-linear RGBA half-float with none/ZIPS/ZIP compression          |
+| TIFF      | libtiff; first directory, strips/tiles, separate/interleaved planes, all orientations, RGB/gray/CMYK uint8/uint16/float32, CIELab/ICCLab uint8/uint16 | libtiff; straight RGBA8, RGBA16 or float32, none/PackBits/Deflate and ICC |
+| OpenEXR   | OpenEXR; single flat scanline/tiled image, RGB/RGBA or luminance, half/float samples                                      | OpenEXR; scene-linear RGBA HALF or FLOAT with none/ZIPS/ZIP compression |
 
 HEIF is a container: HEVC and AV1 payloads are bundled, not arbitrary optional
 HEIF compression methods. Sequence-only brands and MP4 videos are not sniffed
@@ -170,8 +170,18 @@ AVIF, HEIF/HEIC, JPEG XL and WebP encoders also accept a straight RGB
 `encodeSamplesWith`, and embed its ICC profile. AVIF keeps ten bits and
 lossless JPEG XL all sixteen; the eight-bit Kvazaar build and WebP round deeper
 samples to eight bits. With an ICC profile, AVIF and HEIC declare unspecified
-NCLX primaries and transfer so the profile alone describes the colours. Other
-codecs throw `UnsupportedError`.
+NCLX primaries and transfer so the profile alone describes the colours.
+
+`NativeTiffEncoder.encodeSamples` writes straight RGBA uint8, uint16 and
+float32 at the original depth with the embedded ICC profile. Select
+`NativeTiffEncoder(deflateSamples: true)` for Adobe Deflate. Density is
+configured with `TiffEncodeOptions.pixelsPerInch`. Use little-endian samples.
+
+`NativeOpenExrEncoder.encodeSamples` takes unprofiled, straight float32 samples
+in extended sRGB. It writes scene-linear FLOAT channels with sRGB primaries,
+preserving negative and above-white colours. Convert profiled input into the
+working space before encoding. The ordinary RGBA8 encoder still writes HALF.
+Other codecs without sample support throw `UnsupportedError`.
 
 The new codecs reuse Imcodec's `PngEncodeOptions`, `JpegEncodeOptions`,
 `QoiEncodeOptions`, `TiffEncodeOptions`, `OpenExrEncodeOptions` and corresponding

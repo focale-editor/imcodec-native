@@ -299,25 +299,32 @@ void read_tiff(imcodec_result& result, const uint8_t* bytes, size_t size,
 }
 
 void encode_tiff(imcodec_result& result, const uint8_t* rgba, int width, int height,
-                 int compression, size_t max_bytes) {
-  if (compression < 0 || compression > 1) throw std::runtime_error("Invalid TIFF compression");
+                 int compression, size_t max_bytes, int depth, const uint8_t* icc, size_t icc_size) {
+  if (icc_size > UINT32_MAX || icc_size > max_bytes) throw std::runtime_error("TIFF profile exceeds output limit");
+  if (compression < 0 || compression > 2) throw std::runtime_error("Invalid TIFF compression");
   TiffStream stream{};
   stream.output = &result.buffers[0];
   stream.limit = max_bytes;
-  auto image = open_tiff(stream, "wl", std::max<size_t>(max_bytes, 65536));
+  // The Deflate workspace and strip buffer are independent of the encoded
+  // byte ceiling, particularly for very small and highly compressible images.
+  auto image = open_tiff(stream, "wl", std::max<size_t>(max_bytes, compression == 2 ? 1024 * 1024 : 65536));
+  const size_t row_bytes = size_t(width) * 4 * (depth / 8);
+  const uint32_t rows = depth > 8 ? static_cast<uint32_t>(std::clamp<size_t>(65536 / row_bytes, 1, height)) : 0;
   const uint16_t alpha = EXTRASAMPLE_UNASSALPHA;
   if (!TIFFSetField(image.get(), TIFFTAG_IMAGEWIDTH, width) ||
       !TIFFSetField(image.get(), TIFFTAG_IMAGELENGTH, height) ||
       !TIFFSetField(image.get(), TIFFTAG_SAMPLESPERPIXEL, 4) ||
-      !TIFFSetField(image.get(), TIFFTAG_BITSPERSAMPLE, 8) ||
+      !TIFFSetField(image.get(), TIFFTAG_BITSPERSAMPLE, depth) ||
+      !TIFFSetField(image.get(), TIFFTAG_SAMPLEFORMAT, depth == 32 ? SAMPLEFORMAT_IEEEFP : SAMPLEFORMAT_UINT) ||
+      (icc_size && !TIFFSetField(image.get(), TIFFTAG_ICCPROFILE, static_cast<uint32_t>(icc_size), icc)) ||
       !TIFFSetField(image.get(), TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_RGB) ||
       !TIFFSetField(image.get(), TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG) ||
       !TIFFSetField(image.get(), TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT) ||
-      !TIFFSetField(image.get(), TIFFTAG_COMPRESSION, compression ? COMPRESSION_PACKBITS : COMPRESSION_NONE) ||
+      !TIFFSetField(image.get(), TIFFTAG_COMPRESSION, compression == 2 ? COMPRESSION_ADOBE_DEFLATE : compression ? COMPRESSION_PACKBITS : COMPRESSION_NONE) ||
       !TIFFSetField(image.get(), TIFFTAG_EXTRASAMPLES, 1, &alpha) ||
-      !TIFFSetField(image.get(), TIFFTAG_ROWSPERSTRIP, TIFFDefaultStripSize(image.get(), 0))) throw std::runtime_error("Could not configure TIFF encoder");
+      !TIFFSetField(image.get(), TIFFTAG_ROWSPERSTRIP, TIFFDefaultStripSize(image.get(), rows))) throw std::runtime_error("Could not configure TIFF encoder");
   for (int y = 0; y < height; ++y) {
-    if (TIFFWriteScanline(image.get(), const_cast<uint8_t*>(rgba + size_t(y) * width * 4), y) < 0) throw std::runtime_error("TIFF encoding failed or exceeded its byte limit");
+    if (TIFFWriteScanline(image.get(), const_cast<uint8_t*>(rgba + size_t(y) * row_bytes), y) < 0) throw std::runtime_error("TIFF encoding failed or exceeded its byte limit");
   }
   if (!TIFFWriteDirectory(image.get())) throw std::runtime_error("TIFF directory exceeds its byte limit");
   image.reset();

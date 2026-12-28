@@ -89,6 +89,50 @@ void main() {
     expect(const NativeWebPEncoder().encodeSamples(samples), const NativeWebPEncoder().encode(image));
   });
 
+  test('TIFF keeps sixteen-bit input, ICC and density', () async {
+    final DecodedImage source = _samples(iccProfile: _adobeRgbProfile);
+    final Uint8List encoded = await const NativeTiffEncoder(deflateSamples: true).encodeSamplesWith(
+      runSequentially,
+      source,
+      encodeOptions: const TiffEncodeOptions(pixelsPerInch: 300),
+    );
+    final DecodedImage decoded = decodeImageData(encoded);
+    expect(decoded.bytes, source.bytes);
+    expect(decoded.iccProfile, _adobeRgbProfile);
+    expect(inspectImage(encoded)!.horizontalPixelsPerInch, 300);
+    expect(() => const NativeTiffEncoder(maxOutputBytes: 64).encodeSamples(source), throwsA(isA<ImageCodecException>()));
+  });
+
+  test('TIFF and FLOAT OpenEXR keep signed extended RGB and straight alpha', () {
+    final Float32List pixels = Float32List.fromList([-0.25, 0.500123, 1.73, 0.5, 0.2, 0.000123, 3.5, 0]);
+    final DecodedImage image = DecodedImage(width: 1, height: 2, colorModel: DecodedColorModel.rgb, sampleFormat: DecodedSampleFormat.float32, bytes: pixels.buffer.asUint8List());
+    expect(decodeImageData(const NativeTiffEncoder().encodeSamples(image)).bytes, image.bytes);
+    expect(decodeImageData(const NativeTiffEncoder(deflateSamples: true, maxOutputBytes: 65536).encodeSamples(image)).bytes, image.bytes);
+    final Uint8List encoded = const NativeOpenExrEncoder().encodeSamples(image);
+    expect(inspectImage(encoded)!.bitsPerChannel, 32);
+    final Float32List result = Float32List.sublistView(decodeImageData(encoded).bytes);
+    for (int i = 0; i < pixels.length; i++) {
+      expect(result[i], closeTo(pixels[i], 0.000002));
+    }
+    expect(() => const NativeOpenExrEncoder().encodeSamples(_samples()), throwsA(isA<ImageCodecException>()));
+    expect(() => const NativeWebPEncoder().encodeSamples(image), throwsA(isA<ImageCodecException>()));
+  });
+
+  test('high-depth writers reject conflicting or unsupported profile semantics', () {
+    final DecodedImage source = _samples(iccProfile: _adobeRgbProfile);
+    expect(() => const NativeTiffEncoder().encodeSamples(source, encodeOptions: TiffEncodeOptions(iccProfile: _adobeRgbProfile)), throwsArgumentError);
+    expect(() => const NativeTiffEncoder().encodeSamples(source, encodeOptions: const TiffEncodeOptions(byteOrder: Endian.big)), throwsUnsupportedError);
+    final DecodedImage profiled = DecodedImage(
+      width: 1,
+      height: 1,
+      colorModel: DecodedColorModel.rgb,
+      sampleFormat: DecodedSampleFormat.float32,
+      iccProfile: _adobeRgbProfile,
+      bytes: Uint8List(16),
+    );
+    expect(() => const NativeOpenExrEncoder().encodeSamples(profiled), throwsA(isA<ImageCodecException>()));
+  });
+
   test('RGBA8-only codecs reject sample encoding', () {
     expect(() => const NativePngEncoder().encodeSamples(_samples()), throwsUnsupportedError);
   });

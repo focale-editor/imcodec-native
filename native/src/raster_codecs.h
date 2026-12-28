@@ -61,7 +61,7 @@ void read_exr(imcodec_result&, const uint8_t*, size_t, const RasterLimits&, bool
 void encode_png(imcodec_result&, const uint8_t*, int, int, int, size_t);
 void encode_jpeg(imcodec_result&, const uint8_t*, int, int, int, int, size_t);
 void encode_qoi(imcodec_result&, const uint8_t*, int, int, size_t);
-void encode_tiff(imcodec_result&, const uint8_t*, int, int, int, size_t);
-void encode_exr(imcodec_result&, const uint8_t*, int, int, int, size_t);
+void encode_tiff(imcodec_result&, const uint8_t*, int, int, int, size_t, int = 8, const uint8_t* = nullptr, size_t = 0);
+void encode_exr(imcodec_result&, const uint8_t*, int, int, int, size_t, bool = false);
 }
 #endif
